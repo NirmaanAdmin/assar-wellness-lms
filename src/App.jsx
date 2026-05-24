@@ -118,7 +118,7 @@ function ModulePanel({ mod, completed, onComplete }) {
   const pct = Math.round((doneCount / totalUnits) * 100);
 
   return (
-    <div style={{ padding: "24px 28px", maxWidth: 820 }}>
+    <div className="module-panel" style={{ padding: "24px 28px", maxWidth: 820 }}>
       <div style={{
         background: mod.bg, borderLeft: `5px solid ${mod.color}`,
         borderRadius: 12, padding: "22px 24px", marginBottom: 20
@@ -160,7 +160,7 @@ function HomePanel({ completed, onSelectModule }) {
   const pct = Math.round((doneCount / totalUnits) * 100);
 
   return (
-    <div style={{ padding: "28px 32px", maxWidth: 860, overflowY: "auto" }}>
+    <div className="home-panel" style={{ padding: "28px 32px", maxWidth: 860, overflowY: "auto" }}>
       <div style={{ background: "#fff", border: "1px solid #E5DDD0", borderRadius: 14, padding: "26px 30px", marginBottom: 22 }}>
         <div style={{ fontFamily: "'Crimson Pro', Georgia, serif", fontSize: 28, fontWeight: 500, color: "#5F4B32", lineHeight: 1.2, marginBottom: 8 }}>
           Before you can hold a mother in her sacred work,<br />you must first have held yourself.
@@ -178,7 +178,7 @@ function HomePanel({ completed, onSelectModule }) {
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 10, marginBottom: 22 }}>
+      <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 10, marginBottom: 22 }}>
         {[
           { val: totalHours, label: "Hours of content" },
           { val: MODULES.length, label: "Modules" },
@@ -231,6 +231,7 @@ function HomePanel({ completed, onSelectModule }) {
 // ─── MAIN APP ─────────────────────────────────────────────────────────────────
 export default function App() {
   const [view, setView] = useState("home");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [completed, setCompleted] = useState(() => {
     try { return new Set(JSON.parse(localStorage.getItem("assar_gs_v2") || "[]")); }
     catch { return new Set(); }
@@ -249,13 +250,32 @@ export default function App() {
     });
   }, []);
 
+  // Wraps setView so mobile sidebar auto-closes after a nav choice
+  const navigate = useCallback((target) => {
+    setView(target);
+    setSidebarOpen(false);
+  }, []);
+
   const currentModule = view.startsWith("M") ? MODULES.find(m => m.id === view) : null;
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "260px 1fr", minHeight: "100vh", fontFamily: "'Work Sans', system-ui, sans-serif", background: "#F8F3EB" }}>
+    <div className="app-grid" style={{ display: "grid", gridTemplateColumns: "260px 1fr", minHeight: "100vh", fontFamily: "'Work Sans', system-ui, sans-serif", background: "#F8F3EB" }}>
+
+      {/* Mobile backdrop — taps close the sidebar */}
+      {sidebarOpen && (
+        <div
+          className="sidebar-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          style={{
+            display: "none",
+            position: "fixed", inset: 0, background: "rgba(0,0,0,0.35)",
+            zIndex: 99,
+          }}
+        />
+      )}
 
       {/* SIDEBAR */}
-      <div style={{ background: "#fff", borderRight: "1px solid #E5DDD0", position: "sticky", top: 0, height: "100vh", overflow: "hidden", display: "flex", flexDirection: "column" }}>
+      <div className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`} style={{ background: "#fff", borderRight: "1px solid #E5DDD0", position: "sticky", top: 0, height: "100vh", overflow: "hidden", display: "flex", flexDirection: "column" }}>
         {/* Logo */}
         <div style={{ padding: "16px 16px 12px", borderBottom: "1px solid #E5DDD0" }}>
           <div style={{ fontFamily: "'Crimson Pro', Georgia, serif", fontSize: 16, fontWeight: 600, color: "#5F4B32" }}>Garbha Sanskar</div>
@@ -277,7 +297,7 @@ export default function App() {
           {/* Home */}
           {[{ id: "home", label: "Course Home", sub: "Overview & all modules", icon: "⌂", color: "#C97B2A" }
           ].map(item => (
-            <div key={item.id} onClick={() => setView(item.id)} style={{
+            <div key={item.id} onClick={() => navigate(item.id)} style={{
               display: "flex", alignItems: "flex-start", gap: 10, padding: "9px 14px",
               cursor: "pointer", borderLeft: `3px solid ${view === item.id ? "#C97B2A" : "transparent"}`,
               background: view === item.id ? "#FBF0E2" : "transparent",
@@ -298,7 +318,7 @@ export default function App() {
             const mpct = Math.round((done / m.units.length) * 100);
             const active = view === m.id;
             return (
-              <div key={m.id} onClick={() => setView(m.id)} style={{
+              <div key={m.id} onClick={() => navigate(m.id)} style={{
                 display: "flex", alignItems: "flex-start", gap: 9, padding: "9px 14px",
                 cursor: "pointer", borderLeft: `3px solid ${active ? m.color : "transparent"}`,
                 background: active ? m.bg : "transparent", transition: "all 0.12s"
@@ -329,18 +349,32 @@ export default function App() {
       {/* MAIN */}
       <div style={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
         {/* Topbar */}
-        <div style={{ background: "#fff", borderBottom: "1px solid #E5DDD0", padding: "12px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
-          <div style={{ fontFamily: "'Crimson Pro', Georgia, serif", fontSize: 17, color: "#5F4B32", fontWeight: 500 }}>
-            {view === "home" ? "Course Home" : currentModule?.title || ""}
+        <div style={{ background: "#fff", borderBottom: "1px solid #E5DDD0", padding: "12px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexShrink: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0, flex: 1 }}>
+            <button
+              className="menu-toggle"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu"
+              style={{
+                display: "none",
+                background: "transparent", border: "1px solid #E5DDD0",
+                borderRadius: 8, padding: "6px 10px", cursor: "pointer",
+                fontSize: 16, color: "#5F4B32", fontFamily: "inherit",
+                lineHeight: 1,
+              }}
+            >☰</button>
+            <div style={{ fontFamily: "'Crimson Pro', Georgia, serif", fontSize: 17, color: "#5F4B32", fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {view === "home" ? "Course Home" : currentModule?.title || ""}
+            </div>
           </div>
-          <span style={{ fontSize: 11, color: "#C97B2A", background: "#FBF0E2", border: "1px solid #E8C98A", padding: "3px 12px", borderRadius: 20, letterSpacing: "0.06em" }}>
+          <span className="topbar-badge" style={{ fontSize: 11, color: "#C97B2A", background: "#FBF0E2", border: "1px solid #E8C98A", padding: "3px 12px", borderRadius: 20, letterSpacing: "0.06em", whiteSpace: "nowrap", flexShrink: 0 }}>
             ASSAR WELLNESS · AHMEDABAD
           </span>
         </div>
 
         {/* Content */}
         <div style={{ flex: 1, overflowY: "auto" }}>
-          {view === "home" && <HomePanel completed={completed} onSelectModule={setView} />}
+          {view === "home" && <HomePanel completed={completed} onSelectModule={navigate} />}
           {view.startsWith("M") && currentModule && (
             <ModulePanel mod={currentModule} completed={completed} onComplete={markComplete} />
           )}
@@ -353,6 +387,44 @@ export default function App() {
         ::-webkit-scrollbar { width: 5px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #E5DDD0; border-radius: 3px; }
+
+        /* ─── MOBILE (≤768px) ─── */
+        @media (max-width: 768px) {
+          .app-grid { grid-template-columns: 1fr !important; }
+
+          /* Sidebar becomes slide-in overlay */
+          .sidebar {
+            position: fixed !important;
+            top: 0; left: 0;
+            width: 280px !important;
+            height: 100vh !important;
+            transform: translateX(-100%);
+            transition: transform 0.25s ease;
+            z-index: 100;
+            box-shadow: 2px 0 24px rgba(0,0,0,0.18);
+          }
+          .sidebar.sidebar-open { transform: translateX(0); }
+          .sidebar-backdrop { display: block !important; }
+
+          /* Hamburger button visible on mobile */
+          .menu-toggle { display: flex !important; align-items: center; justify-content: center; }
+
+          /* Hide the "ASSAR WELLNESS · AHMEDABAD" badge on small screens to save room */
+          .topbar-badge { display: none; }
+
+          /* Stat grid stacks 2×2 */
+          .stat-grid { grid-template-columns: repeat(2, 1fr) !important; }
+
+          /* Tighter paddings on phones */
+          .module-panel { padding: 16px 16px !important; }
+          .home-panel { padding: 18px 16px !important; }
+        }
+
+        /* Even smaller phones (≤380px) */
+        @media (max-width: 380px) {
+          .sidebar { width: 88vw !important; }
+          .stat-grid { gap: 8px !important; }
+        }
       `}</style>
     </div>
   );
